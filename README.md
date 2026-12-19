@@ -89,3 +89,8 @@ For each reviewed version, choose **Actions → Draft packaging release → Run 
 | Old installation opens | Check the Exec line of user desktop entries and autostart files. The system launcher is /usr/bin/nordpass. |
 | No packaged process visible | Open the vault window and run `bash scripts/verify.sh` from the checkout as the same user. A hidden process role is inconclusive. |
 | QA flags an ELF change | Inspect the changed libraries before updating the reviewed baseline. Use `python3 scripts/audit.py /opt/nordpass --list` on a staged test installation. |
+
+## Contributors
+
+- [@neocorteqz](https://github.com/neocorteqz) maintains the overlay and tested installation, browser sign-in and vault access on Gentoo OpenRC.
+- ChatGPT (OpenAI) assisted with the ebuild, update scripts, GitHub Actions workflows, documentation and troubleshooting.
