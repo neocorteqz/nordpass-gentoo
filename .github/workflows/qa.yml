@@ -25,12 +25,21 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate overlay
+        shell: bash
         run: |
-          python3 scripts/test_update.py
+          set -euo pipefail
+          python3 -m unittest discover -s scripts -p "test_*.py"
           for f in scripts/*.sh app-admin/nordpass-bin/*.ebuild; do bash -n "$f"; done
           sh -n app-admin/nordpass-bin/files/nordpass
-          ! grep -F -- '--no-sandbox' app-admin/nordpass-bin/files/nordpass || exit 1
+          if grep -Fq -- '--no-sandbox' app-admin/nordpass-bin/files/nordpass; then
+            echo 'Launcher disables sandbox' >&2
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
       - name: Resolve dependencies and stage packages in Gentoo
+        shell: bash
         run: |
+          set -euo pipefail
           docker build -f .github/Dockerfile -t nordpass-test .
           docker run --rm nordpass-test

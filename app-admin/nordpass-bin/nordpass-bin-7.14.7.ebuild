@@ -30,5 +30,5 @@ src_install() {
 	dobin "${FILESDIR}/nordpass"
 	domenu "${FILESDIR}/nordpass.desktop"
 	insinto /usr/share/pixmaps
-	newins meta/gui/icon.png nordpass.png
+	newins "${S}/meta/gui/icon.png" nordpass.png
 }

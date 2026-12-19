@@ -5,11 +5,27 @@ import re
 import subprocess
 import sys
 
+# Relative path -> literal target. Revision 237 installs no symlinks.
+REVIEWED_LINKS = {}
+
 def inspect(root):
+    root = root.resolve(strict=True)
     deps = set()
     for path in sorted(root.rglob('*')):
-        if path.is_symlink() or path.stat().st_mode & 0o6022:
-            raise SystemExit(f'Unexpected link or unsafe permissions: {path}')
+        if path.is_symlink():
+            target = os.readlink(path)
+            if target != REVIEWED_LINKS.get(path.relative_to(root).as_posix()):
+                raise SystemExit(f'Unreviewed symlink: {path}')
+            # Accept only direct relative aliases to files audited in this tree.
+            relative = Path(target)
+            if relative.is_absolute() or '..' in relative.parts:
+                raise SystemExit(f'Unsafe target: {path}')
+            dest = path.parent / relative
+            if dest.resolve() != dest or not dest.is_file():
+                raise SystemExit(f'Invalid target: {path}')
+            continue
+        if path.stat().st_mode & 0o6022:
+            raise SystemExit(f'Unsafe permissions: {path}')
         if not path.is_file():
             continue
         with path.open('rb') as f:
