@@ -45,7 +45,7 @@ def prepare(entry, prev, old, local=None):
     dest = pkg / f'nordpass-bin-{ver}.ebuild'
     if dest.exists() or rev <= old:
         raise ValueError('Same-version repack or existing revision. Review manually.')
-    if tuple(map(int,ver.split('.'))) <= tuple(map(int,prev.stem.split('-')[-1].split('.'))):
+    if tuple(map(int,ver.split('.'))) <= tuple(map(int,prev.stem.removeprefix("nordpass-bin-").split("-r")[0].split("."))):
         raise ValueError('Refusing downgrade')
     url = f'{api}/api/v1/snaps/download/{snap_id}_{rev}.snap'
     data = local.read_bytes() if local else subprocess.check_output(curl + [url])

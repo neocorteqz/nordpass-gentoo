@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription lang="en">
+		Independent repack of the proprietary NordPass Linux desktop client.
+		The launcher uses the host desktop and Secret Service outside Snap confinement.
+	</longdescription>
+	<upstream>
+		<bugs-to>https://support.nordpass.com/</bugs-to>
+	</upstream>
+</pkgmetadata>
