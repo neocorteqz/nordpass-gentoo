@@ -7,9 +7,10 @@ mkdir -p /etc/portage/repos.conf
 printf '[nordpass-local]\nlocation = %s\nauto-sync = no\n' "$PWD" >/etc/portage/repos.conf/nordpass-local.conf
 mkdir -p /etc/portage/package.license
 echo "app-admin/nordpass-bin::nordpass-local all-rights-reserved" > /etc/portage/package.license/nordpass-ci
-export USE="X"
+eselect profile set default/linux/amd64/23.0/desktop
+install -d -o portage -g portage -m 2775 /var/cache/distfiles
 mkdir -p /etc/portage/package.use
-echo 'sys-fs/squashfs-tools lzma' > /etc/portage/package.use/nordpass-ci
+printf "%s\n" "sys-fs/squashfs-tools lzma" "app-text/xmlto text" "media-libs/freetype harfbuzz" "app-crypt/gcr:0 gtk" > /etc/portage/package.use/nordpass-ci
 emerge -1v sys-fs/squashfs-tools
 for recipe in app-admin/nordpass-bin/*.ebuild; do
     pv=$(basename "$recipe" .ebuild)
