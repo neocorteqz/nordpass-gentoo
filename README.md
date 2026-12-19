@@ -1,6 +1,6 @@
 # NordPass for Gentoo amd64
 
-Unofficial overlay for the Linux NordPass desktop app. The initial release packages 7.14.7 (Snap revision 237). The repository contains packaging instructions only. Portage downloads the vendor Snap and verifies its Manifest hashes.
+Unofficial overlay for the Linux NordPass desktop app on amd64 glibc. The vendor binary requires glibc, so musl profiles are unsupported. The initial release packages 7.14.7 (Snap revision 237). The repository contains packaging instructions only. Portage downloads the vendor Snap and verifies its Manifest hashes.
 
 The launcher uses Wayland in Wayland sessions and X11 otherwise. The initial install and vault unlock were tested on Gentoo OpenRC with KDE Plasma Wayland. Other desktops are untested. Keep a working Secret Service provider and user namespaces available.
 
