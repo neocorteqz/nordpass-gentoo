@@ -1,0 +1,30 @@
+name: Check NordPass stable
+on:
+  schedule:
+    - cron: '27 13 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: nordpass-stable
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: upstream
+        run: python3 scripts/update.py
+      - if: steps.upstream.outputs.available == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.upstream.outputs.version }}
+          REV: ${{ steps.upstream.outputs.revision }}
+        run: |
+          title="Review NordPass $VERSION revision $REV"
+          matches=$(gh issue list --state all --search "in:title \"$title\"" --json title --jq '.[].title')
+          if ! grep -Fxq "$title" <<<"$matches"; then
+            gh issue create --title "$title" --body 'Run python3 scripts/update.py --prepare in a clean checkout. Follow the README review checklist before merging.'
+          fi

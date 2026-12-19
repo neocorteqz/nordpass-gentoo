@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=NordPass
+Exec=/usr/bin/nordpass %U
+Terminal=false
+Type=Application
+Icon=/usr/share/pixmaps/nordpass.png
+StartupWMClass=NordPass
+Comment=NordPass is your freedom from password stress. Generate and securely store strong passwords and autofill them with a single click.
+MimeType=x-scheme-handler/nordpass;
+Categories=Utility;

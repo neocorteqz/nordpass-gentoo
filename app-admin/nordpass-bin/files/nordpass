@@ -1,0 +1,6 @@
+#!/bin/sh
+case "${XDG_SESSION_TYPE:-}" in
+ wayland) platform=wayland ;;
+ *) platform=x11 ;;
+esac
+exec /opt/nordpass/nordpass --ozone-platform="$platform" "$@"
