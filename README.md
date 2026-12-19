@@ -65,3 +65,27 @@ sudo emerge -pvu app-admin/nordpass-bin
 ```
 
 To remove the client use `sudo emerge -av --unmerge app-admin/nordpass-bin`. User profiles remain. Never post vault data, tokens or callback URLs in issues.
+
+## Checks and versioned releases
+
+[Overlay QA](https://github.com/neocorteqz/nordpass-gentoo/actions/workflows/qa.yml) runs on pull requests, pushes to main and manual dispatch. It runs pkgcheck, updater tests, a Portage dependency preview and the ebuild through its install phase in a disposable Gentoo stage3 container. This stages the client without merging it or opening a vault. [Security and review](SECURITY.md) describes the checks and their limits.
+
+To reproduce from a clean checkout with Docker on amd64, first review the Dockerfile and scripts/build.sh. The script changes Portage settings inside the disposable container and must never run on the host.
+
+```bash
+docker build -f .github/Dockerfile -t nordpass-test .
+docker run --rm nordpass-test
+```
+
+For each reviewed version, choose **Actions → Draft packaging release → Run workflow** on main. Enter the ebuild version such as `7.14.7` without the v prefix. The workflow repeats QA, checks the recipe at the tested commit and creates a draft tagged `v7.14.7`. Edit the notes to record the Snap revision, changed dependencies and desktop tests before publishing. Never attach the downloaded Snap. Portage sync follows the repository branch regardless of release tags.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Portage cannot see the package | Run `portageq get_repo_path / nordpass-local` and check the sync result. |
+| XZ extraction fails | Verify `sys-fs/squashfs-tools[lzma]` is installed. |
+| Browser authentication stops after verification | Check `xdg-mime query default x-scheme-handler/nordpass` returns `nordpass.desktop`. Quit any previous tray instance and retry from the application. Never paste a callback URL. |
+| Old installation opens | Check the Exec line of user desktop entries and autostart files. The system launcher is /usr/bin/nordpass. |
+| No packaged process visible | Open the vault window and run `bash scripts/verify.sh` from the checkout as the same user. A hidden process role is inconclusive. |
+| QA flags an ELF change | Inspect the changed libraries before updating the reviewed baseline. Use `python3 scripts/audit.py /opt/nordpass --list` on a staged test installation. |

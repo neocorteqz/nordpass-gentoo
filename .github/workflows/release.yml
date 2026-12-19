@@ -1,0 +1,31 @@
+name: Draft packaging release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact Gentoo version including optional -rN
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  qa:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/qa.yml
+  draft:
+    needs: qa
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create source-only draft for the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PV: ${{ inputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          [[ "$PV" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-r[0-9]+)?$ ]] || exit 1
+          gh api "repos/$REPO/contents/app-admin/nordpass-bin/nordpass-bin-$PV.ebuild?ref=$GITHUB_SHA" --silent
+          gh release create "v$PV" --repo "$REPO" --target "$GITHUB_SHA" --draft \
+            --title "NordPass Gentoo overlay $PV" \
+            --notes "Unofficial packaging only. See README and SECURITY.md before installing. Tested commit: $GITHUB_SHA."

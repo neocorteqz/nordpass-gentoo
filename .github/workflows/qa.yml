@@ -1,0 +1,36 @@
+name: Overlay QA
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  pkgcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: pkgcore/pkgcheck-action@e8ab0a10709ca59a3c35f5d9669bd9f6890295e1
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate overlay
+        run: |
+          python3 scripts/test_update.py
+          for f in scripts/*.sh app-admin/nordpass-bin/*.ebuild; do bash -n "$f"; done
+          sh -n app-admin/nordpass-bin/files/nordpass
+          ! grep -F -- '--no-sandbox' app-admin/nordpass-bin/files/nordpass || exit 1
+      - name: Resolve dependencies and stage packages in Gentoo
+        run: |
+          docker build -f .github/Dockerfile -t nordpass-test .
+          docker run --rm nordpass-test
