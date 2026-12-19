@@ -1,0 +1,5 @@
+nordpass
+chrome_crashpad_handler
+resources/app.asar
+resources/native-bridge/linux-x64/native-bridge.so
+resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node

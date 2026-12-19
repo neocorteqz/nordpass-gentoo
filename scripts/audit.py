@@ -31,19 +31,28 @@ def inspect(root):
         with path.open('rb') as f:
             if f.read(4) != b'\x7fELF':
                 continue
-        info = subprocess.check_output(['readelf', '-dW', path], text=True,
-                                       env=dict(os.environ, LC_ALL='C'))
+        try:
+            info = subprocess.check_output(
+                ['readelf', '-dW', path], text=True, env=dict(os.environ, LC_ALL='C'))
+        except OSError as exc:
+            raise SystemExit(f'Cannot run readelf for {path}: {exc}') from None
+        except subprocess.CalledProcessError as exc:
+            raise SystemExit(f'readelf failed for {path} (exit {exc.returncode})') from None
         deps.update(re.findall(r'\(NEEDED\).*?\[(.*?)\]', info))
     return deps
 
 if __name__ == '__main__':
     tree = Path(sys.argv[1])
-    for name in ['nordpass', 'chrome_crashpad_handler', 'resources/app.asar',
-                 'resources/native-bridge/linux-x64/native-bridge.so',
-                 'resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node']:
+    required = Path(__file__).with_name('required.txt').read_text().splitlines()
+    if not required:
+        raise SystemExit('Empty staged layout contract')
+    for name in required:
+        if not name or Path(name).is_absolute() or '..' in Path(name).parts:
+            raise SystemExit(f'Invalid required path: {name}')
         if not (tree/name).is_file():
             raise SystemExit(f'Missing {name}')
     actual = inspect(tree)
+    print(f'{sum(p.is_symlink() for p in tree.rglob("*"))} staged symlinks passed policy')
     if '--list' in sys.argv:
         print(*sorted(actual), sep='\n')
     else:
