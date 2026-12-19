@@ -16,6 +16,7 @@ jobs:
     needs: qa
     runs-on: ubuntu-latest
     permissions:
+      # Only the manual draft job needs write access for gh release create.
       contents: write
     steps:
       - name: Create source-only draft for the tested commit
@@ -23,7 +24,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PV: ${{ inputs.version }}
           REPO: ${{ github.repository }}
+        shell: bash
         run: |
+          set -euo pipefail
           [[ "$PV" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-r[0-9]+)?$ ]] || exit 1
           gh api "repos/$REPO/contents/app-admin/nordpass-bin/nordpass-bin-$PV.ebuild?ref=$GITHUB_SHA" --silent
           gh release create "v$PV" --repo "$REPO" --target "$GITHUB_SHA" --draft \

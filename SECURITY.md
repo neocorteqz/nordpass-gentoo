@@ -17,4 +17,6 @@ Use a normal account with a working desktop keyring. Never start the client with
 
 ## Automation boundaries
 
-PR checks have read-only repository access. The staging job uses an ephemeral Docker container without host mounts or privileged mode. No login or vault secrets are needed. The vendor GUI is never launched by the checks. Container bases and the Gentoo tree track upstream, so results can change between runs. Only the manual draft job requests release write access. Review the exact commit and release notes before publishing.
+PR checks have read-only repository access. The staging job uses an ephemeral Docker container without host mounts or privileged mode. No login or vault secrets are needed. The vendor GUI is never launched by the checks. The staged build pins both Gentoo images by digest. Refresh those pins together after reviewing upstream changes. The separate pkgcheck job tracks current packages. Only the manual draft job requests release write access. Review the exact commit and release notes before publishing.
+
+The staged layout contract lives in scripts/required.txt. Review it alongside changes to the installed payload. The Portage Manifest hashes the compressed download and cannot identify missing files inside it. Revision 237 stages no symlinks under /opt/nordpass. Keep the allowlist empty until a real alias is reviewed, then record the exact path and target and rerun staging.

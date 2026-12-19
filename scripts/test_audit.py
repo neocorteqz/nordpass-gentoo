@@ -38,3 +38,17 @@ class LinkPolicy(unittest.TestCase):
             with patch.dict(audit.REVIEWED_LINKS, {'lib.so': target}):
                 with self.assertRaisesRegex(SystemExit, 'target'):
                     audit.inspect(self.root)
+
+
+class ReadelfErrors(unittest.TestCase):
+    def test_diagnostics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+            (tree / 'client').write_bytes(b'\x7fELF')
+            for error, message in [
+                (FileNotFoundError('missing'), 'Cannot run readelf.*client'),
+                (audit.subprocess.CalledProcessError(2, 'readelf'), 'readelf failed.*client.*exit 2'),
+            ]:
+                with patch.object(audit.subprocess, 'check_output', side_effect=error):
+                    with self.assertRaisesRegex(SystemExit, message):
+                        audit.inspect(tree)
