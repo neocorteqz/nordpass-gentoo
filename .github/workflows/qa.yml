@@ -31,7 +31,7 @@ jobs:
           python3 -m unittest discover -s scripts -p "test_*.py"
           for f in scripts/*.sh app-admin/nordpass-bin/*.ebuild; do bash -n "$f"; done
           sh -n app-admin/nordpass-bin/files/nordpass
-          if grep -Fq -- '--no-sandbox' app-admin/nordpass-bin/files/nordpass; then
+          if grep -Eq -- '--(no-sandbox|disable-seccomp-filter-sandbox|disable-namespace-sandbox)([^[:alnum:]_-]|$)' app-admin/nordpass-bin/files/nordpass; then
             echo 'Launcher disables sandbox' >&2
             exit 1
           else
