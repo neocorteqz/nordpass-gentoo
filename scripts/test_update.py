@@ -39,5 +39,35 @@ class Candidate(unittest.TestCase):
         self.assertEqual(list(self.pkg.glob('*.ebuild')), [self.prev])
         self.assertEqual(self.manifest.read_text(), 'DIST nordpass-1.snap original\n')
 
+    def test_manifest_rollback(self):
+        orig_write_text = Path.write_text
+        def fail_manifest(path, *args, **kwargs):
+            if path == self.manifest:
+                raise OSError('disk full')
+            return orig_write_text(path, *args, **kwargs)
+        with patch.object(Path, 'write_text', new=fail_manifest):
+            with self.assertRaises(OSError):
+                update.prepare(self.entry, self.prev, 1, self.file)
+        self.assertEqual(list(self.pkg.glob('*.ebuild')), [self.prev])
+        self.assertEqual(self.manifest.read_text(), 'DIST nordpass-1.snap original\n')
+
+    def test_check_prefers_highest_gentoo_revision(self):
+        rev1 = self.pkg / 'nordpass-bin-1.0.0-r1.ebuild'
+        rev1.write_text(self.prev.read_text())
+        payload = {
+            'snap-id': update.snap_id,
+            'channel-map': [{
+                'channel': {'name': 'stable', 'architecture': 'amd64'},
+                'version': '1.0.0',
+                'revision': 1,
+                'download': self.entry['download'],
+            }],
+        }
+        import json
+        with patch.object(update.subprocess, 'check_output', return_value=json.dumps(payload).encode()):
+            _, prev, old = update.check()
+        self.assertEqual(old, 1)
+        self.assertEqual(prev, rev1)
+
 if __name__ == '__main__':
     unittest.main()

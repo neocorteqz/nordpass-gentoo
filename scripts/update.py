@@ -13,6 +13,11 @@ snap_id = '00CQ2MvSr0Ex7zwdGhCYTa0ZLMw3H6hf'
 api = 'https://api.snapcraft.io'
 curl = ['curl', '-fsSL', '--proto', '=https', '--max-time', '300', '--retry', '2']
 
+def _pkg_key(path):
+    ver_rev = path.stem.removeprefix('nordpass-bin-')
+    ver, _, rev = ver_rev.partition('-r')
+    return tuple(map(int, ver.split('.'))), int(rev) if rev else 0
+
 def check():
     raw = subprocess.check_output(curl + ['-H', 'Snap-Device-Series: 16',
         '-H', 'Snap-Device-Architecture: amd64', api + '/v2/snaps/info/nordpass'])
@@ -26,8 +31,12 @@ def check():
         raise ValueError('Review version format manually')
     current = {}
     for path in pkg.glob('*.ebuild'):
-        number = int(re.search(r'nordpass-([0-9]+)\.snap', path.read_text())[1])
-        current[number] = path
+        match = re.search(r'nordpass-([0-9]+)\.snap', path.read_text())
+        if not match:
+            raise ValueError(f'No snap revision found in {path.name}')
+        number = int(match[1])
+        if number not in current or _pkg_key(path) > _pkg_key(current[number]):
+            current[number] = path
     old = max(current)
     prev = current[old]
     available = rev > old
@@ -45,7 +54,7 @@ def prepare(entry, prev, old, local=None):
     dest = pkg / f'nordpass-bin-{ver}.ebuild'
     if dest.exists() or rev <= old:
         raise ValueError('Same-version repack or existing revision. Review manually.')
-    if tuple(map(int,ver.split('.'))) <= tuple(map(int,prev.stem.removeprefix("nordpass-bin-").split("-r")[0].split("."))):
+    if tuple(map(int, ver.split('.'))) <= _pkg_key(prev)[0]:
         raise ValueError('Refusing downgrade')
     url = f'{api}/api/v1/snaps/download/{snap_id}_{rev}.snap'
     data = local.read_bytes() if local else subprocess.check_output(curl + [url])
@@ -61,7 +70,11 @@ def prepare(entry, prev, old, local=None):
         raise ValueError('Manifest already references candidate')
     with dest.open('x') as f:
         f.write(recipe)
-    manifest.write_text('\n'.join(sorted(rows + [line])) + '\n')
+    try:
+        manifest.write_text('\n'.join(sorted(rows + [line])) + '\n')
+    except Exception:
+        dest.unlink(missing_ok=True)
+        raise
     print('Candidate created. Review and test before committing.')
 
 if __name__ == '__main__':
